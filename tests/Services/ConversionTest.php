@@ -95,6 +95,23 @@ final class ConversionTest extends ServiceTestCase
     }
 
     #[Test]
+    public function testCreateFromPdfForAnUnknownTenantThrowsNotFound(): void
+    {
+        // The 404 of `POST /api/conversion/pdf` is an `ErrorResponse`.
+        $this->http->queueJson(['detail' => 'Tenant not found'], 404);
+
+        try {
+            $this->client->conversion->createFromPdf(file: 'file', requestOptions: $this->options());
+            $this->fail('The client did not throw.');
+        } catch (NotFoundException $e) {
+            $this->assertSame(404, $e->status);
+            $this->assertSame(['detail' => 'Tenant not found'], $e->body);
+        }
+
+        $this->assertUploadRequest('/api/conversion/pdf');
+    }
+
+    #[Test]
     public function testRetrieveOfAnExpiredTaskThrowsNotFound(): void
     {
         // The 404 of `GET /api/conversion/pdf/{task_id}` is an `ErrorResponse`.
