@@ -57,7 +57,8 @@ class APIStatusException extends APIException
     /**
      * Decodes the error body: `{"detail": "..."}` for most errors, or
      * `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}` for a 422
-     * validation error. A body that is not JSON is kept as a string, and an
+     * request validation error (some operations also answer a 422 with
+     * `{"detail": "..."}`). A body that is not JSON is kept as a string, and an
      * empty body is `null`.
      */
     private static function decodeBody(ResponseInterface $response): mixed

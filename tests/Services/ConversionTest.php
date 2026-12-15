@@ -3,6 +3,7 @@
 namespace Tests\Services;
 
 use EInvoiceAPI\Conversion\DocumentCreateFromPdfTask;
+use EInvoiceAPI\Conversion\DocumentCreateFromPdfTaskStatus;
 use EInvoiceAPI\Core\Exceptions\NotFoundException;
 use EInvoiceAPI\Documents\DocumentNewFromPdfResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -59,6 +60,31 @@ final class ConversionTest extends ServiceTestCase
         $this->assertInstanceOf(DocumentCreateFromPdfTask::class, $result);
         $this->assertSame('task_id', $result->taskID);
         $this->assertSame('completed', $result->status);
+    }
+
+    #[Test]
+    public function testRetrieveOfAFailedTask(): void
+    {
+        $this->http->queueJson(['task_id' => 'task_id', 'status' => 'failed']);
+
+        $result = $this->client->conversion->retrieve('task_id', requestOptions: $this->options());
+
+        $this->assertRequest('GET', '/api/conversion/pdf/task_id');
+        $this->assertSame('failed', $result->status);
+    }
+
+    #[Test]
+    public function testTaskStatusMatchesTheSpecEnum(): void
+    {
+        // `#/components/schemas/DocumentCreateFromPdfTaskStatus` is
+        // `enum: ["pending", "completed", "failed"]`.
+        $this->assertSame(
+            ['pending', 'completed', 'failed'],
+            array_map(
+                static fn (DocumentCreateFromPdfTaskStatus $case) => $case->value,
+                DocumentCreateFromPdfTaskStatus::cases(),
+            ),
+        );
     }
 
     #[Test]
