@@ -2,6 +2,7 @@
 
 namespace Tests\Services\Documents;
 
+use EInvoiceAPI\Core\Exceptions\APIStatusException;
 use EInvoiceAPI\Documents\DocumentResponse;
 use EInvoiceAPI\Documents\Ubl\UblGetResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -84,5 +85,27 @@ final class UblTest extends ServiceTestCase
             '2024-01-15T10:30:00+00:00',
             $result->validatedAt?->format(DATE_ATOM)
         );
+    }
+
+    #[Test]
+    public function testCreateFromAnInvalidUblThrowsUnsupportedMediaType(): void
+    {
+        // The 415 of `POST /api/documents/ubl` is an `ErrorResponse`.
+        $this->http->queueJson(['detail' => 'UBL file is not valid or empty'], 415);
+
+        try {
+            $this->client->documents->ubl->createFromUbl(
+                file: 'file',
+                requestOptions: $this->options()
+            );
+            $this->fail('The client did not throw.');
+        } catch (APIStatusException $e) {
+            // The client has no dedicated exception class for a 415.
+            $this->assertSame(APIStatusException::class, $e::class);
+            $this->assertSame(415, $e->status);
+            $this->assertSame(['detail' => 'UBL file is not valid or empty'], $e->body);
+        }
+
+        $this->assertUploadRequest('/api/documents/ubl');
     }
 }

@@ -2,7 +2,12 @@
 
 namespace Tests\Services;
 
+use EInvoiceAPI\Core\Exceptions\APIStatusException;
+use EInvoiceAPI\Core\Exceptions\BadRequestException;
+use EInvoiceAPI\Core\Exceptions\ConflictException;
 use EInvoiceAPI\Core\Exceptions\NotFoundException;
+use EInvoiceAPI\Core\Exceptions\RateLimitException;
+use EInvoiceAPI\Core\Exceptions\UnprocessableEntityException;
 use EInvoiceAPI\Documents\CurrencyCode;
 use EInvoiceAPI\Documents\DocumentCreateParams\TaxCode;
 use EInvoiceAPI\Documents\DocumentCreateParams\Vatex;
@@ -22,7 +27,10 @@ use EInvoiceAPI\Documents\DocumentResponse\Vatex as ResponseVatex;
 use EInvoiceAPI\Documents\DocumentType;
 use EInvoiceAPI\Documents\UnitOfMeasureCode;
 use EInvoiceAPI\Inbox\DocumentState;
+use EInvoiceAPI\RequestOptions;
+use EInvoiceAPI\Services\DocumentsService;
 use EInvoiceAPI\Validate\UblDocumentValidation;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -606,5 +614,112 @@ final class DocumentsTest extends ServiceTestCase
         $this->assertCount(1, $result->issues);
         $this->assertSame('error', $result->issues[0]->type);
         $this->assertSame('PEPPOL-EN16931-R003', $result->issues[0]->ruleID);
+    }
+
+    /**
+     * @param \Closure(DocumentsService, RequestOptions): mixed $call
+     * @param class-string<APIStatusException> $exception
+     * @param array<string,mixed> $errorBody
+     */
+    #[Test]
+    #[DataProvider('documentedErrorResponses')]
+    public function testDocumentedErrorResponseThrows(
+        \Closure $call,
+        int $status,
+        array $errorBody,
+        string $exception,
+        string $method,
+        string $path,
+    ): void {
+        $this->http->queueJson($errorBody, $status);
+
+        try {
+            // No retries, so a retryable status such as 409 is seen once.
+            $call(
+                $this->client->documents,
+                RequestOptions::with(transporter: $this->http, maxRetries: 0),
+            );
+            $this->fail('The client did not throw.');
+        } catch (APIStatusException $e) {
+            $this->assertSame($exception, $e::class);
+            $this->assertSame($status, $e->status);
+            $this->assertSame($errorBody, $e->body);
+        }
+
+        $this->assertCount(1, $this->http->requests);
+        $this->assertSame($method, $this->http->requests[0]->getMethod());
+        $this->assertSame($path, $this->http->requests[0]->getUri()->getPath());
+    }
+
+    /**
+     * The error responses that the spec documents for these operations: an
+     * `ErrorResponse` (also for the 422 of create), or an `HTTPValidationError`
+     * for the 422 of send.
+     *
+     * @return iterable<string,array{\Closure(DocumentsService, RequestOptions): mixed, int, array<string,mixed>, class-string<APIStatusException>, string, string}>
+     */
+    public static function documentedErrorResponses(): iterable
+    {
+        $error = ['detail' => 'Something went wrong'];
+        $send = static fn (DocumentsService $s, RequestOptions $o) => $s->send('document_id', requestOptions: $o);
+
+        yield 'create 406 (not valid Peppol BIS Billing 3.0)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->create(requestOptions: $o),
+            406, $error, APIStatusException::class, 'POST', '/api/documents/',
+        ];
+
+        yield 'create 422 (ErrorResponse, not HTTPValidationError)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->create(requestOptions: $o),
+            422, $error, UnprocessableEntityException::class, 'POST', '/api/documents/',
+        ];
+
+        yield 'create 429 (rate limit exceeded)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->create(requestOptions: $o),
+            429, $error, RateLimitException::class, 'POST', '/api/documents/',
+        ];
+
+        yield 'delete 400 (not in draft state)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->delete('document_id', requestOptions: $o),
+            400, $error, BadRequestException::class, 'DELETE', '/api/documents/document_id',
+        ];
+
+        yield 'createFromPdf 415 (PDF file is not valid)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->createFromPdf(file: 'file', requestOptions: $o),
+            415, $error, APIStatusException::class, 'POST', '/api/documents/pdf',
+        ];
+
+        yield 'send 400 (UBL not validated or Peppol information missing)' => [
+            $send, 400, $error, BadRequestException::class, 'POST', '/api/documents/document_id/send',
+        ];
+
+        yield 'send 404 (unknown document)' => [
+            $send, 404, $error, NotFoundException::class, 'POST', '/api/documents/document_id/send',
+        ];
+
+        yield 'send 405 (not in draft state)' => [
+            $send, 405, $error, APIStatusException::class, 'POST', '/api/documents/document_id/send',
+        ];
+
+        yield 'send 406 (not a valid UBL document)' => [
+            $send, 406, $error, APIStatusException::class, 'POST', '/api/documents/document_id/send',
+        ];
+
+        yield 'send 409 (not allowed to send from the Peppol ID)' => [
+            $send, 409, $error, ConflictException::class, 'POST', '/api/documents/document_id/send',
+        ];
+
+        yield 'send 422 (HTTPValidationError)' => [
+            $send,
+            422,
+            ['detail' => [['loc' => ['query', 'sender_peppol_id'], 'msg' => 'Invalid value', 'type' => 'value_error']]],
+            UnprocessableEntityException::class,
+            'POST',
+            '/api/documents/document_id/send',
+        ];
+
+        yield 'validate 400 (invalid according to Peppol BIS Billing 3.0)' => [
+            static fn (DocumentsService $s, RequestOptions $o) => $s->validate('document_id', requestOptions: $o),
+            400, $error, BadRequestException::class, 'POST', '/api/documents/document_id/validate',
+        ];
     }
 }
