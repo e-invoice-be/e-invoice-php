@@ -9,6 +9,7 @@ use EInvoiceAPI\Core\Attributes\Required;
 use EInvoiceAPI\Core\Concerns\SdkModel;
 use EInvoiceAPI\Core\Contracts\BaseModel;
 use EInvoiceAPI\Lookup\Certificate;
+use EInvoiceAPI\Lookup\LookupErrorCode;
 
 /**
  * Endpoint information for a specific Peppol process.
@@ -102,7 +103,10 @@ final class Endpoint implements BaseModel
      * You must use named parameters to construct any parameters with a default value.
      *
      * @param Certificate|array{
-     *   status: string, details?: array<string,mixed>|null, error?: string|null
+     *   status: string,
+     *   details?: array<string,mixed>|null,
+     *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * }|null $certificate
      */
     public static function with(
@@ -156,7 +160,10 @@ final class Endpoint implements BaseModel
      * Certificate information for this endpoint.
      *
      * @param Certificate|array{
-     *   status: string, details?: array<string,mixed>|null, error?: string|null
+     *   status: string,
+     *   details?: array<string,mixed>|null,
+     *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * }|null $certificate
      */
     public function withCertificate(Certificate|array|null $certificate): self

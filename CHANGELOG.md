@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.3 (2026-12-17)
+
+Full Changelog: [v0.10.2...v0.10.3](https://github.com/e-invoice-be/e-invoice-php/compare/v0.10.2...v0.10.3)
+
+Checked against the live OpenAPI specification (v1.1.0). All 41 operations have a matching SDK method, the spec removes or renames nothing, and no SDK method lacks a spec operation. The spec adds one field to the lookup results; this release adds it to the SDK.
+
+### Features
+
+* **lookup:** the results of `lookup->retrieve()` now have a nullable `errorCode` next to `error`: a stable code for why that part of the lookup failed. It is on `BusinessCard`, `DNSInfo`, `ServiceMetadata`, `ServiceMetadata\Endpoint` and `Certificate`. The new enum `EInvoiceAPI\Lookup\LookupErrorCode` lists the 11 codes, such as `timeout` and `dns_not_found`. In the `with()` builders of these models, `errorCode` comes right after `error`, so pass the optional arguments by name, as the docblocks already ask
+
 ## 0.10.2 (2026-12-03)
 
 Full Changelog: [v0.10.1...v0.10.2](https://github.com/e-invoice-be/e-invoice-php/compare/v0.10.1...v0.10.2)

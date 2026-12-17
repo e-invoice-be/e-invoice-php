@@ -8,6 +8,7 @@ use EInvoiceAPI\Core\Attributes\Optional;
 use EInvoiceAPI\Core\Attributes\Required;
 use EInvoiceAPI\Core\Concerns\SdkModel;
 use EInvoiceAPI\Core\Contracts\BaseModel;
+use EInvoiceAPI\Lookup\LookupErrorCode;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\DocumentType;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\Process;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\Process\ProcessID;
@@ -20,6 +21,7 @@ use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\Process\Proces
  *   status: string,
  *   url: string,
  *   error?: string|null,
+ *   errorCode?: value-of<LookupErrorCode>|null,
  *   processes?: list<Process>|null,
  * }
  */
@@ -55,6 +57,14 @@ final class Endpoint implements BaseModel
     public ?string $error;
 
     /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @var value-of<LookupErrorCode>|null $errorCode
+     */
+    #[Optional(enum: LookupErrorCode::class, nullable: true)]
+    public ?string $errorCode;
+
+    /**
      * List of processes supported by this endpoint.
      *
      * @var list<Process>|null $processes
@@ -87,6 +97,7 @@ final class Endpoint implements BaseModel
      * You must use named parameters to construct any parameters with a default value.
      *
      * @param list<DocumentType|array{scheme: string, value: string}> $documentTypes
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
      * @param list<Process|array{
      *   endpoints: list<Process\Endpoint>,
      *   processID: ProcessID,
@@ -97,6 +108,7 @@ final class Endpoint implements BaseModel
         string $status,
         string $url,
         ?string $error = null,
+        LookupErrorCode|string|null $errorCode = null,
         ?array $processes = null,
     ): self {
         $self = new self;
@@ -106,6 +118,7 @@ final class Endpoint implements BaseModel
         $self['url'] = $url;
 
         null !== $error && $self['error'] = $error;
+        null !== $errorCode && $self['errorCode'] = $errorCode;
         null !== $processes && $self['processes'] = $processes;
 
         return $self;
@@ -153,6 +166,20 @@ final class Endpoint implements BaseModel
     {
         $self = clone $this;
         $self['error'] = $error;
+
+        return $self;
+    }
+
+    /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
+     */
+    public function withErrorCode(
+        LookupErrorCode|string|null $errorCode
+    ): self {
+        $self = clone $this;
+        $self['errorCode'] = $errorCode;
 
         return $self;
     }

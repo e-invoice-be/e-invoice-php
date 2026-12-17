@@ -8,6 +8,7 @@ use EInvoiceAPI\Core\Attributes\Optional;
 use EInvoiceAPI\Core\Attributes\Required;
 use EInvoiceAPI\Core\Concerns\SdkModel;
 use EInvoiceAPI\Core\Contracts\BaseModel;
+use EInvoiceAPI\Lookup\LookupErrorCode;
 use EInvoiceAPI\Lookup\LookupGetResponse\DNSInfo\DNSRecord;
 
 /**
@@ -18,6 +19,7 @@ use EInvoiceAPI\Lookup\LookupGetResponse\DNSInfo\DNSRecord;
  *   smlHostname: string,
  *   status: string,
  *   error?: string|null,
+ *   errorCode?: value-of<LookupErrorCode>|null,
  *   lookupMethod?: string|null,
  *   smpHostname?: string|null,
  * }
@@ -52,6 +54,14 @@ final class DNSInfo implements BaseModel
      */
     #[Optional(nullable: true)]
     public ?string $error;
+
+    /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @var value-of<LookupErrorCode>|null $errorCode
+     */
+    #[Optional(enum: LookupErrorCode::class, nullable: true)]
+    public ?string $errorCode;
 
     /**
      * DNS lookup method used: 'naptr' (new spec) or 'busdox' (legacy).
@@ -90,12 +100,14 @@ final class DNSInfo implements BaseModel
      * You must use named parameters to construct any parameters with a default value.
      *
      * @param list<DNSRecord|array{ip: string}> $dnsRecords
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
      */
     public static function with(
         array $dnsRecords,
         string $smlHostname,
         string $status,
         ?string $error = null,
+        LookupErrorCode|string|null $errorCode = null,
         ?string $lookupMethod = null,
         ?string $smpHostname = null,
     ): self {
@@ -106,6 +118,7 @@ final class DNSInfo implements BaseModel
         $self['status'] = $status;
 
         null !== $error && $self['error'] = $error;
+        null !== $errorCode && $self['errorCode'] = $errorCode;
         null !== $lookupMethod && $self['lookupMethod'] = $lookupMethod;
         null !== $smpHostname && $self['smpHostname'] = $smpHostname;
 
@@ -154,6 +167,20 @@ final class DNSInfo implements BaseModel
     {
         $self = clone $this;
         $self['error'] = $error;
+
+        return $self;
+    }
+
+    /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
+     */
+    public function withErrorCode(
+        LookupErrorCode|string|null $errorCode
+    ): self {
+        $self = clone $this;
+        $self['errorCode'] = $errorCode;
 
         return $self;
     }

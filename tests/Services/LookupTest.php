@@ -3,6 +3,7 @@
 namespace Tests\Services;
 
 use EInvoiceAPI\Core\Exceptions\InternalServerException;
+use EInvoiceAPI\Lookup\LookupErrorCode;
 use EInvoiceAPI\Lookup\LookupGetParticipantsResponse;
 use EInvoiceAPI\Lookup\LookupGetResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -150,6 +151,89 @@ final class LookupTest extends ServiceTestCase
         $this->assertSame('smp.example.com', $result->dnsInfo->smpHostname);
         $this->assertSame('B-abc.iso6523-actorid-upis.edelivery.tech.ec.europa.eu', $result->dnsInfo->smlHostname);
         $this->assertSame('192.0.2.1', $result->dnsInfo->dnsRecords[0]->ip);
+    }
+
+    #[Test]
+    public function testRetrieveReturnsErrorCodes(): void
+    {
+        $this->http->queueJson([
+            'businessCard' => [
+                'entities' => [],
+                'queryTimeMs' => 12.5,
+                'status' => 'error',
+                'error' => 'Business card lookup failed',
+                'errorCode' => 'http_error',
+            ],
+            'certificates' => [
+                ['status' => 'error', 'error' => 'Certificate validation failed', 'errorCode' => 'certificate_error'],
+            ],
+            'dnsInfo' => [
+                'dnsRecords' => [],
+                'smlHostname' => 'B-abc.iso6523-actorid-upis.edelivery.tech.ec.europa.eu',
+                'status' => 'error',
+                'error' => 'DNS lookup failed',
+                'errorCode' => 'dns_not_found',
+            ],
+            'serviceMetadata' => [
+                'endpoints' => [
+                    [
+                        'documentTypes' => [],
+                        'status' => 'error',
+                        'url' => 'https://smp.example.com',
+                        'error' => 'Endpoint lookup failed',
+                        'errorCode' => 'timeout',
+                        'processes' => [
+                            [
+                                'endpoints' => [
+                                    [
+                                        'address' => 'https://ap.example.com/as4',
+                                        'transportProfile' => 'peppol-transport-as4-v2_0',
+                                        'certificate' => ['status' => 'error', 'error' => 'TLS failed', 'errorCode' => 'tls_error'],
+                                    ],
+                                ],
+                                'processId' => ['scheme' => 'cenbii-procid-ubl', 'value' => 'process'],
+                            ],
+                        ],
+                    ],
+                ],
+                'queryTimeMs' => 45.6,
+                'status' => 'error',
+                'error' => 'Service metadata lookup failed',
+                'errorCode' => 'smp_error',
+            ],
+        ] + self::lookupResponse());
+
+        $result = $this->client->lookup->retrieve(
+            peppolID: 'peppol_id',
+            requestOptions: $this->options(),
+        );
+
+        $this->assertSame(LookupErrorCode::HTTP_ERROR->value, $result->businessCard->errorCode);
+        $this->assertSame(LookupErrorCode::CERTIFICATE_ERROR->value, $result->certificates[0]->errorCode);
+        $this->assertSame(LookupErrorCode::DNS_NOT_FOUND->value, $result->dnsInfo->errorCode);
+        $this->assertSame(LookupErrorCode::SMP_ERROR->value, $result->serviceMetadata->errorCode);
+
+        $endpoint = $result->serviceMetadata->endpoints[0];
+        $this->assertSame(LookupErrorCode::TIMEOUT->value, $endpoint->errorCode);
+        $this->assertNotNull($endpoint->processes);
+        $certificate = $endpoint->processes[0]->endpoints[0]->certificate;
+        $this->assertNotNull($certificate);
+        $this->assertSame(LookupErrorCode::TLS_ERROR->value, $certificate->errorCode);
+    }
+
+    #[Test]
+    public function testRetrieveAcceptsNullErrorCodes(): void
+    {
+        $response = self::lookupResponse();
+        $response['certificates'] = [['status' => 'success', 'error' => null, 'errorCode' => null]];
+        $this->http->queueJson($response);
+
+        $result = $this->client->lookup->retrieve(
+            peppolID: 'peppol_id',
+            requestOptions: $this->options(),
+        );
+
+        $this->assertNull($result->certificates[0]->errorCode);
     }
 
     /**

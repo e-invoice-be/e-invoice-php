@@ -13,7 +13,10 @@ use EInvoiceAPI\Core\Contracts\BaseModel;
  * Certificate information for a Peppol endpoint.
  *
  * @phpstan-type CertificateShape = array{
- *   status: string, details?: array<string,mixed>|null, error?: string|null
+ *   status: string,
+ *   details?: array<string,mixed>|null,
+ *   error?: string|null,
+ *   errorCode?: value-of<LookupErrorCode>|null,
  * }
  */
 final class Certificate implements BaseModel
@@ -42,6 +45,14 @@ final class Certificate implements BaseModel
     public ?string $error;
 
     /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @var value-of<LookupErrorCode>|null $errorCode
+     */
+    #[Optional(enum: LookupErrorCode::class, nullable: true)]
+    public ?string $errorCode;
+
+    /**
      * `new Certificate()` is missing required properties by the API.
      *
      * To enforce required parameters use
@@ -66,11 +77,13 @@ final class Certificate implements BaseModel
      * You must use named parameters to construct any parameters with a default value.
      *
      * @param array<string,mixed>|null $details
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
      */
     public static function with(
         string $status,
         ?array $details = null,
-        ?string $error = null
+        ?string $error = null,
+        LookupErrorCode|string|null $errorCode = null,
     ): self {
         $self = new self;
 
@@ -78,6 +91,7 @@ final class Certificate implements BaseModel
 
         null !== $details && $self['details'] = $details;
         null !== $error && $self['error'] = $error;
+        null !== $errorCode && $self['errorCode'] = $errorCode;
 
         return $self;
     }
@@ -113,6 +127,20 @@ final class Certificate implements BaseModel
     {
         $self = clone $this;
         $self['error'] = $error;
+
+        return $self;
+    }
+
+    /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
+     */
+    public function withErrorCode(
+        LookupErrorCode|string|null $errorCode
+    ): self {
+        $self = clone $this;
+        $self['errorCode'] = $errorCode;
 
         return $self;
     }
