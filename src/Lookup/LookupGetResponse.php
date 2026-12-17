@@ -141,15 +141,20 @@ final class LookupGetResponse implements BaseModel
      *   queryTimeMs: float,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * } $businessCard
      * @param list<Certificate|array{
-     *   status: string, details?: array<string,mixed>|null, error?: string|null
+     *   status: string,
+     *   details?: array<string,mixed>|null,
+     *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * }> $certificates
      * @param DNSInfo|array{
      *   dnsRecords: list<DNSRecord>,
      *   smlHostname: string,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      *   lookupMethod?: string|null,
      *   smpHostname?: string|null,
      * } $dnsInfo
@@ -166,6 +171,7 @@ final class LookupGetResponse implements BaseModel
      *   queryTimeMs: float,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * } $serviceMetadata
      */
     public static function with(
@@ -200,6 +206,7 @@ final class LookupGetResponse implements BaseModel
      *   queryTimeMs: float,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * } $businessCard
      */
     public function withBusinessCard(BusinessCard|array $businessCard): self
@@ -214,7 +221,10 @@ final class LookupGetResponse implements BaseModel
      * List of certificates found for the Peppol participant.
      *
      * @param list<Certificate|array{
-     *   status: string, details?: array<string,mixed>|null, error?: string|null
+     *   status: string,
+     *   details?: array<string,mixed>|null,
+     *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * }> $certificates
      */
     public function withCertificates(array $certificates): self
@@ -233,6 +243,7 @@ final class LookupGetResponse implements BaseModel
      *   smlHostname: string,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      *   lookupMethod?: string|null,
      *   smpHostname?: string|null,
      * } $dnsInfo
@@ -296,6 +307,7 @@ final class LookupGetResponse implements BaseModel
      *   queryTimeMs: float,
      *   status: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      * } $serviceMetadata
      */
     public function withServiceMetadata(

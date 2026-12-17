@@ -8,6 +8,7 @@ use EInvoiceAPI\Core\Attributes\Optional;
 use EInvoiceAPI\Core\Attributes\Required;
 use EInvoiceAPI\Core\Concerns\SdkModel;
 use EInvoiceAPI\Core\Contracts\BaseModel;
+use EInvoiceAPI\Lookup\LookupErrorCode;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\DocumentType;
 use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\Process;
@@ -20,6 +21,7 @@ use EInvoiceAPI\Lookup\LookupGetResponse\ServiceMetadata\Endpoint\Process;
  *   queryTimeMs: float,
  *   status: string,
  *   error?: string|null,
+ *   errorCode?: value-of<LookupErrorCode>|null,
  * }
  */
 final class ServiceMetadata implements BaseModel
@@ -54,6 +56,14 @@ final class ServiceMetadata implements BaseModel
     public ?string $error;
 
     /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @var value-of<LookupErrorCode>|null $errorCode
+     */
+    #[Optional(enum: LookupErrorCode::class, nullable: true)]
+    public ?string $errorCode;
+
+    /**
      * `new ServiceMetadata()` is missing required properties by the API.
      *
      * To enforce required parameters use
@@ -82,14 +92,17 @@ final class ServiceMetadata implements BaseModel
      *   status: string,
      *   url: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      *   processes?: list<Process>|null,
      * }> $endpoints
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
      */
     public static function with(
         array $endpoints,
         float $queryTimeMs,
         string $status,
-        ?string $error = null
+        ?string $error = null,
+        LookupErrorCode|string|null $errorCode = null,
     ): self {
         $self = new self;
 
@@ -98,6 +111,7 @@ final class ServiceMetadata implements BaseModel
         $self['status'] = $status;
 
         null !== $error && $self['error'] = $error;
+        null !== $errorCode && $self['errorCode'] = $errorCode;
 
         return $self;
     }
@@ -110,6 +124,7 @@ final class ServiceMetadata implements BaseModel
      *   status: string,
      *   url: string,
      *   error?: string|null,
+     *   errorCode?: value-of<LookupErrorCode>|null,
      *   processes?: list<Process>|null,
      * }> $endpoints
      */
@@ -150,6 +165,20 @@ final class ServiceMetadata implements BaseModel
     {
         $self = clone $this;
         $self['error'] = $error;
+
+        return $self;
+    }
+
+    /**
+     * Stable code of the failure, set whenever `error` is set.
+     *
+     * @param LookupErrorCode|value-of<LookupErrorCode>|null $errorCode
+     */
+    public function withErrorCode(
+        LookupErrorCode|string|null $errorCode
+    ): self {
+        $self = clone $this;
+        $self['errorCode'] = $errorCode;
 
         return $self;
     }
