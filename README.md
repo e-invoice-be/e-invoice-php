@@ -259,7 +259,7 @@ try {
 }
 ```
 
-`$e->body` holds the decoded error body. Most errors return `{"detail": "..."}`. A 422 validation error returns `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}`. A body that is not JSON is kept as a string, and an empty body is `null`.
+`$e->body` holds the decoded error body. Most errors return `{"detail": "..."}`. Depending on the operation, a 422 returns that same shape or a list of validation errors: `{"detail": [{"loc": [...], "msg": "...", "type": "..."}]}`. A body that is not JSON is kept as a string, and an empty body is `null`.
 
 The error types are as follows:
 
