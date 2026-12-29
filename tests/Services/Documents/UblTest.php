@@ -3,6 +3,7 @@
 namespace Tests\Services\Documents;
 
 use EInvoiceAPI\Core\Exceptions\APIStatusException;
+use EInvoiceAPI\Core\Exceptions\RateLimitException;
 use EInvoiceAPI\Documents\DocumentResponse;
 use EInvoiceAPI\Documents\Ubl\UblGetResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -104,6 +105,26 @@ final class UblTest extends ServiceTestCase
             $this->assertSame(APIStatusException::class, $e::class);
             $this->assertSame(415, $e->status);
             $this->assertSame(['detail' => 'UBL file is not valid or empty'], $e->body);
+        }
+
+        $this->assertUploadRequest('/api/documents/ubl');
+    }
+
+    #[Test]
+    public function testCreateFromUblThrowsRateLimit(): void
+    {
+        // The 429 of `POST /api/documents/ubl` is an `ErrorResponse`.
+        $this->http->queueJson(['detail' => 'Rate limit exceeded'], 429);
+
+        try {
+            $this->client->documents->ubl->createFromUbl(
+                file: 'file',
+                requestOptions: $this->options()->withMaxRetries(0),
+            );
+            $this->fail('The client did not throw.');
+        } catch (RateLimitException $e) {
+            $this->assertSame(429, $e->status);
+            $this->assertSame(['detail' => 'Rate limit exceeded'], $e->body);
         }
 
         $this->assertUploadRequest('/api/documents/ubl');
